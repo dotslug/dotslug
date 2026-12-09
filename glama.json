@@ -1,0 +1,30 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "name": "Dotslug",
+  "description": "Real-time domain availability across 30 curated TLDs (or any ICANN TLD), neutral 3-year registrar pricing with zero affiliate links, and 30 developer/social handle checks.",
+  "maintainers": [
+    "dotslug"
+  ],
+  "homepage": "https://dotslug.com",
+  "repository": "https://github.com/dotslug/dotslug",
+  "documentation": "https://dotslug.com/docs",
+  "license": "MIT",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://dotslug.com/mcp"
+  },
+  "authentication": {
+    "type": "bearer",
+    "required": false,
+    "header": "Authorization",
+    "prefix": "Bearer",
+    "tokenEnvVar": "DOTSLUG_API_KEY",
+    "obtainUrl": "https://dotslug.com/account"
+  },
+  "tools": [
+    "check_name",
+    "check_domains",
+    "check_handles",
+    "check_batch"
+  ]
+}

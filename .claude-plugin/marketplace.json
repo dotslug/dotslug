@@ -1,0 +1,34 @@
+{
+  "name": "dotslug-marketplace",
+  "owner": {
+    "name": "Dotslug",
+    "url": "https://dotslug.com"
+  },
+  "metadata": {
+    "description": "Official Dotslug plugin marketplace for domain availability, neutral 3-year registrar pricing, and developer/social handle checks.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "dotslug",
+      "source": "./",
+      "description": "Check 30 TLDs, neutral 3-year registrar pricing (zero affiliate links), and 30 developer/social handles via Streamable HTTP MCP and agent skill.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Dotslug",
+        "url": "https://dotslug.com"
+      },
+      "homepage": "https://dotslug.com",
+      "repository": "https://github.com/dotslug/dotslug",
+      "license": "MIT",
+      "category": "developer-tools",
+      "keywords": [
+        "domain",
+        "handle",
+        "naming",
+        "mcp",
+        "rdap"
+      ]
+    }
+  ]
+}

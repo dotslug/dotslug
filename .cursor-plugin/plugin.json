@@ -1,0 +1,30 @@
+{
+  "name": "dotslug",
+  "displayName": "Dotslug — Domain & Handle Checker",
+  "version": "0.1.0",
+  "description": "Check 30 TLDs, neutral 3-year registrar pricing (zero affiliate links), and 30 developer/social handles in <1s.",
+  "author": {
+    "name": "Dotslug",
+    "url": "https://dotslug.com"
+  },
+  "homepage": "https://dotslug.com",
+  "repository": "https://github.com/dotslug/dotslug",
+  "license": "MIT",
+  "keywords": [
+    "domain",
+    "handle",
+    "naming",
+    "mcp",
+    "rdap",
+    "registrar"
+  ],
+  "skills": "./skills",
+  "mcpServers": {
+    "dotslug": {
+      "url": "https://dotslug.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DOTSLUG_API_KEY}"
+      }
+    }
+  }
+}

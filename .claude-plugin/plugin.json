@@ -1,0 +1,31 @@
+{
+  "name": "dotslug",
+  "version": "0.1.0",
+  "description": "Verify domain availability, neutral 3-year registrar pricing, and 30 developer/social handles before naming a project.",
+  "author": {
+    "name": "Dotslug",
+    "url": "https://dotslug.com"
+  },
+  "homepage": "https://dotslug.com",
+  "repository": "https://github.com/dotslug/dotslug",
+  "license": "MIT",
+  "keywords": [
+    "domains",
+    "handles",
+    "naming",
+    "mcp",
+    "rdap",
+    "whois",
+    "registrar-pricing"
+  ],
+  "skills": "./skills",
+  "mcpServers": {
+    "dotslug": {
+      "type": "http",
+      "url": "https://dotslug.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DOTSLUG_API_KEY}"
+      }
+    }
+  }
+}

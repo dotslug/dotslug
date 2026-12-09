@@ -1,0 +1,50 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dotslug/dotslug",
+  "title": "Dotslug",
+  "description": "Check 30 TLDs, neutral 7-registrar renewal pricing (zero affiliates), and 30 dev/social handles.",
+  "version": "1.2.0",
+  "websiteUrl": "https://dotslug.com",
+  "repository": {
+    "url": "https://github.com/dotslug/dotslug",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://dotslug.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional Bearer token using a Dotslug API key (Bearer dsl_live_...). Anonymous callers get 15 Core units per 24h; free keys include 100 non-expiring signup units; prepaid packs unlock 30 TLDs, 30 handles including Deep Social, and 50-name batches.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "com.dotslug/tools": [
+      {
+        "name": "check_name",
+        "description": "Check domain availability across 10 core TLDs (or 30 curated / any ICANN TLD) with neutral 3-year registrar pricing plus developer and social handles."
+      },
+      {
+        "name": "check_domains",
+        "description": "Check domain availability and return neutral annual renewal, first-year, and 3-year total quotes across Cloudflare, Porkbun, Spaceship, Dynadot, Namecheap, Name.com, and GoDaddy with direct non-affiliate buy URLs."
+      },
+      {
+        "name": "check_handles",
+        "description": "Check developer, creator, and social handles across up to 30 platforms with honest available, taken, and uncertain states."
+      },
+      {
+        "name": "check_batch",
+        "description": "Check up to 50 candidate project names in parallel for domain availability, registrar prices, and handle availability."
+      }
+    ],
+    "com.dotslug/pricingUrl": "https://dotslug.com/pricing",
+    "com.dotslug/docsUrl": "https://dotslug.com/docs",
+    "com.dotslug/zeroAffiliate": true
+  }
+}

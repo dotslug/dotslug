@@ -1,0 +1,118 @@
+{
+  "name": "Dotslug Bulk Name & Handle Check",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit this list or connect a Google Sheets / Airtable / Webhook node upstream.\nconst rawCandidates = [\n  'launchgrid',\n  'buildpulse',\n  'shipframe',\n  'vergekit',\n  'pulsecraft'\n];\n\nconst unique = [];\nconst seen = new Set();\nfor (const raw of rawCandidates) {\n  const cleaned = String(raw || '').trim().toLowerCase();\n  if (!cleaned || seen.has(cleaned)) continue;\n  seen.add(cleaned);\n  unique.push(cleaned);\n}\n\n// Dotslug /api/v1/check accepts up to 50 names per batch request.\nconst BATCH_SIZE = 50;\nconst items = [];\nfor (let i = 0; i < unique.length; i += BATCH_SIZE) {\n  items.push({\n    json: {\n      names: unique.slice(i, i + BATCH_SIZE),\n      tlds: ['com', 'ai', 'dev', 'io'],\n      handles: ['github', 'npm', 'pypi', 'x']\n    }\n  });\n}\n\nreturn items;"
+      },
+      "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0002",
+      "name": "Prepare Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dotslug.com/api/v1/check",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.DOTSLUG_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0003",
+      "name": "Dotslug Batch Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function computeThreeYearUsd(q) {\n  return Number((q.firstYearUsd + q.renewalUsd * 2).toFixed(2));\n}\n\nfunction pickBestThreeYear(domain) {\n  const quotes = Array.isArray(domain.registrars) ? domain.registrars : [];\n  if (quotes.length === 0) {\n    return domain.cheapestRenewal || domain.cheapestFirstYear || null;\n  }\n  const sorted = [...quotes].sort(\n    (a, b) =>\n      computeThreeYearUsd(a) - computeThreeYearUsd(b) ||\n      a.renewalUsd - b.renewalUsd ||\n      a.firstYearUsd - b.firstYearUsd\n  );\n  return sorted[0];\n}\n\nconst matched = [];\n\nfor (const item of $input.all()) {\n  const results = Array.isArray(item.json?.results)\n    ? item.json.results\n    : item.json?.slug\n      ? [item.json]\n      : [];\n\n  for (const res of results) {\n    const domains = Array.isArray(res.domains) ? res.domains : [];\n    const handles = Array.isArray(res.handles) ? res.handles : [];\n\n    const com = domains.find((d) => d.tld === 'com');\n    const ai = domains.find((d) => d.tld === 'ai');\n    const github = handles.find((h) => h.platform === 'github');\n    const npm = handles.find((h) => h.platform === 'npm');\n    const pypi = handles.find((h) => h.platform === 'pypi');\n    const x = handles.find((h) => h.platform === 'x');\n\n    const domainReady = com?.status === 'available' || ai?.status === 'available';\n    const handlesReady = github?.status === 'available' && npm?.status === 'available';\n\n    if (!domainReady || !handlesReady) continue;\n\n    const preferredDomain = com?.status === 'available' ? com : ai;\n    const bestQuote = preferredDomain ? pickBestThreeYear(preferredDomain) : null;\n\n    matched.push({\n      json: {\n        slug: res.slug,\n        availableTlds: domains.filter((d) => d.status === 'available').map((d) => `.${d.tld}`),\n        comStatus: com?.status || 'skipped',\n        aiStatus: ai?.status || 'skipped',\n        bestDomain: preferredDomain?.domain || null,\n        bestRegistrar: bestQuote?.registrarName || null,\n        bestThreeYearUsd: bestQuote ? computeThreeYearUsd(bestQuote) : null,\n        firstYearUsd: bestQuote?.firstYearUsd ?? null,\n        renewalUsd: bestQuote?.renewalUsd ?? null,\n        buyUrl: bestQuote?.buyUrl || null,\n        githubStatus: github?.status || 'skipped',\n        npmStatus: npm?.status || 'skipped',\n        pypiStatus: pypi?.status || 'skipped',\n        xStatus: x?.status || 'skipped',\n        checkedAt: res.checkedAt\n      }\n    });\n  }\n}\n\nreturn matched;"
+      },
+      "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0004",
+      "name": "Filter Com-Ai + GitHub-npm Available",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Candidates": {
+      "main": [
+        [
+          {
+            "node": "Dotslug Batch Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dotslug Batch Check": {
+      "main": [
+        [
+          {
+            "node": "Filter Com-Ai + GitHub-npm Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

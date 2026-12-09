@@ -1,0 +1,45 @@
+{
+  "name": "dotslug",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI for Dotslug — check 30 TLDs, neutral 7-registrar renewal & 3-year pricing, and 30 developer/social usernames in under 1 second.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "dotslug": "./bin/dotslug.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE",
+    "skills",
+    "server.json",
+    "templates"
+  ],
+  "keywords": [
+    "dotslug",
+    "domain",
+    "domains",
+    "domain-availability",
+    "handle",
+    "username",
+    "mcp",
+    "mcp-server",
+    "cli",
+    "whois",
+    "rdap",
+    "registrar-pricing",
+    "naming",
+    "ai-agents"
+  ],
+  "homepage": "https://dotslug.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dotslug/dotslug.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dotslug/dotslug/issues"
+  }
+}
