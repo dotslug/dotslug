@@ -44,14 +44,14 @@ Use `check_domains` when only TLD availability and 3-year registrar quotes matte
 ### Step 2: Screen via CLI (when MCP is unavailable)
 
 ```bash
-npx dotslug launchgrid buildpulse shipframe --preset core --handles dev
+npx github:dotslug/dotslug launchgrid buildpulse shipframe --preset core --handles dev
 ```
 
-Export structured output for downstream filtering:
+Export structured output for downstream filtering (or `npx dotslug` once npm publish completes):
 
 ```bash
-npx dotslug --file candidates.txt --json
-npx dotslug --file candidates.txt --md
+npx github:dotslug/dotslug --file candidates.txt --json
+npx github:dotslug/dotslug --file candidates.txt --md
 ```
 
 ### Step 3: Present actionable picks

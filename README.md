@@ -2,7 +2,7 @@
 
 Check domain availability across **30 curated TLDs** (or any ICANN TLD), neutral **annual renewal, Year-1, and 3-year registrar pricing** across 7 registrars, and **30 developer & social usernames/handles** in under 1 second — from your terminal, AI coding agent, n8n workflow, or Google Sheet.
 
-- **Zero dependencies** — pure Node 20+ native ESM (`npx dotslug`)
+- **Zero dependencies** — pure Node 20+ native ESM (`npx github:dotslug/dotslug`; `npx dotslug` pending npm publish)
 - **Zero affiliate links** — clean direct registrar URLs ranked by neutral annual renewal cost (with Year-1 and 3-year total included)
 - **Honest 3-state verdicts** — `available`, `taken`, and `uncertain` (all-uncertain lookups charge `0` units)
 - **One repo, every client** — npm CLI, Remote Streamable HTTP MCP (`https://dotslug.com/mcp`), Claude Code plugin, Cursor plugin, `skills.sh` skill, n8n template, and Google Sheets Apps Script
@@ -13,16 +13,16 @@ Check domain availability across **30 curated TLDs** (or any ICANN TLD), neutral
 
 ```bash
 # Single name check (anonymous trial works immediately, no key required)
-npx dotslug launchgrid
+npx github:dotslug/dotslug launchgrid
 
 # Check multiple candidates in parallel
-npx dotslug launchgrid voxly kova
+npx github:dotslug/dotslug launchgrid voxly kova
 
 # Check a list from a file (auto-chunks up to 50 names/request)
-npx dotslug --file names.txt --preset core --handles dev
+npx github:dotslug/dotslug --file names.txt --preset core --handles dev
 
-# Or run straight from this GitHub repo (no npm registry needed)
-npx github:dotslug/dotslug launchgrid
+# Once published to npm:
+# npx dotslug launchgrid
 ```
 
 ### Example Output

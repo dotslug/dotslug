@@ -50,17 +50,17 @@ Include Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) when chec
 
 Use `check_handles` (`includeDomains: false`) for handle-only monitoring, or `check_domains` (`includeHandles: false`) for TLD defensive sweeps.
 
-### Step 3: Or run via CLI (`npx dotslug`)
+### Step 3: Or run via CLI (`npx github:dotslug/dotslug`)
 
 ```bash
 export DOTSLUG_API_KEY="dsl_live_..."
-npx dotslug --file brand-variants.txt --preset all --handles all --csv > audit.csv
+npx github:dotslug/dotslug --file brand-variants.txt --preset all --handles all --csv > audit.csv
 ```
 
-With Deep Social and Markdown output:
+With Deep Social and Markdown output (or `npx dotslug` once npm publish completes):
 
 ```bash
-npx dotslug launchgrid getlaunchgrid launchgridhq --preset core --handles social --deep-social --md
+npx github:dotslug/dotslug launchgrid getlaunchgrid launchgridhq --preset core --handles social --deep-social --md
 ```
 
 ### Step 4: Present an actionable squatting matrix
