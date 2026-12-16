@@ -485,6 +485,17 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
 const VALID_STATUSES = new Set(['available', 'taken', 'uncertain'])
 const VALID_DOMAIN_METHODS = new Set(['rdap', 'whois', 'dns', 'upstream', 'cache'])
 const VALID_HANDLE_METHODS = new Set(['http', 'registry', 'api', 'xfeed', `h${'op'}`, 'proxy', 'cache', 'skipped'])
+const VALID_REGISTRARS = new Set(['cloudflare', 'porkbun', 'spaceship', 'dynadot', 'namecheap', 'namecom', 'godaddy'])
+const VALID_HANDLE_PLATFORMS = new Set([
+  'x', 'github', 'npm', 'pypi', 'youtube', 'bluesky', 'telegram', 'discord',
+  'gitlab', 'huggingface', 'dockerhub', 'crates', 'rubygems', 'homebrew', 'devto', 'hackernews',
+  'substack', 'medium', 'figma', 'dribbble', 'gumroad', 'linktree', 'buymeacoffee', 'producthunt',
+  'tiktok', 'twitch', 'pinterest', 'instagram', 'reddit', 'linkedin',
+])
+const VALID_HANDLE_CATEGORIES = new Set(['core', 'dev', 'creator', 'social'])
+const VALID_HANDLE_TIERS = new Set(['direct', 'xfeed', 'deep_proxy'])
+const VALID_TLD_RE = /^[a-z]{2,24}$/
+const UTC_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/
 const SUMMARY_FIELDS = [
   'availableDomains',
   'takenDomains',
@@ -503,7 +514,7 @@ function isNonNegativeFinite(value) {
 }
 
 function isNonNegativeInt(value) {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 function isHttpUrl(value) {
@@ -517,10 +528,18 @@ function isHttpUrl(value) {
 }
 
 function isIsoDatetime(value) {
+  if (typeof value !== 'string') return false
+  const m = UTC_DATETIME_RE.exec(value)
+  if (!m) return false
+  const d = new Date(value)
   return (
-    typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    !Number.isNaN(Date.parse(value))
+    !Number.isNaN(d.getTime()) &&
+    d.getUTCFullYear() === Number(m[1]) &&
+    d.getUTCMonth() + 1 === Number(m[2]) &&
+    d.getUTCDate() === Number(m[3]) &&
+    d.getUTCHours() === Number(m[4]) &&
+    d.getUTCMinutes() === Number(m[5]) &&
+    d.getUTCSeconds() === Number(m[6])
   )
 }
 
@@ -528,11 +547,11 @@ function isValidQuote(value) {
   return (
     isPlainObject(value) &&
     typeof value.registrar === 'string' &&
-    value.registrar.length > 0 &&
+    VALID_REGISTRARS.has(value.registrar) &&
     typeof value.registrarName === 'string' &&
     value.registrarName.length > 0 &&
     typeof value.tld === 'string' &&
-    value.tld.length > 0 &&
+    VALID_TLD_RE.test(value.tld) &&
     isNonNegativeFinite(value.firstYearUsd) &&
     isNonNegativeFinite(value.renewalUsd) &&
     value.currency === 'USD' &&
@@ -546,13 +565,23 @@ function isValidSummary(value) {
   return isPlainObject(value) && SUMMARY_FIELDS.every((key) => isNonNegativeInt(value[key]))
 }
 
+function isValidMeta(value) {
+  return (
+    isPlainObject(value) &&
+    (value.tldPreset === undefined || (typeof value.tldPreset === 'string' && TLD_PRESETS.has(value.tldPreset))) &&
+    (value.handlePreset === undefined || (typeof value.handlePreset === 'string' && HANDLE_PRESETS.has(value.handlePreset))) &&
+    (value.deepSocialIncluded === undefined || typeof value.deepSocialIncluded === 'boolean') &&
+    (value.unitsCharged === undefined || isNonNegativeInt(value.unitsCharged))
+  )
+}
+
 function isValidDomainResult(value) {
   return (
     isPlainObject(value) &&
     typeof value.domain === 'string' &&
     value.domain.length > 0 &&
     typeof value.tld === 'string' &&
-    value.tld.length > 0 &&
+    VALID_TLD_RE.test(value.tld) &&
     typeof value.status === 'string' &&
     VALID_STATUSES.has(value.status) &&
     typeof value.method === 'string' &&
@@ -578,7 +607,7 @@ function isValidHandleResult(value) {
   return (
     isPlainObject(value) &&
     typeof value.platform === 'string' &&
-    value.platform.length > 0 &&
+    VALID_HANDLE_PLATFORMS.has(value.platform) &&
     typeof value.platformLabel === 'string' &&
     value.platformLabel.length > 0 &&
     typeof value.handle === 'string' &&
@@ -591,8 +620,8 @@ function isValidHandleResult(value) {
     typeof value.cached === 'boolean' &&
     isIsoDatetime(value.checkedAt) &&
     isNonNegativeFinite(value.latencyMs) &&
-    (value.category === undefined || typeof value.category === 'string') &&
-    (value.tier === undefined || typeof value.tier === 'string') &&
+    (value.category === undefined || (typeof value.category === 'string' && VALID_HANDLE_CATEGORIES.has(value.category))) &&
+    (value.tier === undefined || (typeof value.tier === 'string' && VALID_HANDLE_TIERS.has(value.tier))) &&
     (value.reason === undefined || typeof value.reason === 'string')
   )
 }
@@ -606,7 +635,7 @@ function isValidNameResult(value, expectedName) {
     typeof value.slug === 'string' &&
     value.slug.trim().length > 0 &&
     'requestedTld' in value &&
-    (value.requestedTld === null || (typeof value.requestedTld === 'string' && value.requestedTld.length > 0)) &&
+    (value.requestedTld === null || (typeof value.requestedTld === 'string' && VALID_TLD_RE.test(value.requestedTld))) &&
     isValidSummary(value.summary) &&
     isIsoDatetime(value.checkedAt) &&
     isNonNegativeFinite(value.durationMs) &&
@@ -614,7 +643,7 @@ function isValidNameResult(value, expectedName) {
     value.domains.every(isValidDomainResult) &&
     Array.isArray(value.handles) &&
     value.handles.every(isValidHandleResult) &&
-    (value.meta === undefined || isPlainObject(value.meta))
+    (value.meta === undefined || isValidMeta(value.meta))
   )
 }
 
