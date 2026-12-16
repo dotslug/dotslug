@@ -496,6 +496,8 @@ const VALID_HANDLE_CATEGORIES = new Set(['core', 'dev', 'creator', 'social'])
 const VALID_HANDLE_TIERS = new Set(['direct', 'xfeed', 'deep_proxy'])
 const VALID_TLD_RE = /^[a-z]{2,24}$/
 const UTC_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/
+const HOST_RE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
+const ZERO_PORT_AUTHORITY_RE = /^https?:\/\/[^/?#]*:0+(?:[/?#]|$)/i
 const SUMMARY_FIELDS = [
   'availableDomains',
   'takenDomains',
@@ -518,10 +520,21 @@ function isNonNegativeInt(value) {
 }
 
 function isHttpUrl(value) {
-  if (typeof value !== 'string' || !value) return false
+  if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
+    return false
+  }
+  if (ZERO_PORT_AUTHORITY_RE.test(value)) return false
   try {
     const u = new URL(value)
-    return (u.protocol === 'http:' || u.protocol === 'https:') && Boolean(u.host)
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname) return false
+    if (!(u.hostname.startsWith('[') && u.hostname.endsWith(']')) && !HOST_RE.test(u.hostname)) {
+      return false
+    }
+    if (u.port !== '') {
+      const portNum = Number(u.port)
+      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return false
+    }
+    return true
   } catch {
     return false
   }
