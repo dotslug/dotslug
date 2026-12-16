@@ -496,8 +496,11 @@ const VALID_HANDLE_CATEGORIES = new Set(['core', 'dev', 'creator', 'social'])
 const VALID_HANDLE_TIERS = new Set(['direct', 'xfeed', 'deep_proxy'])
 const VALID_TLD_RE = /^[a-z]{2,24}$/
 const UTC_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/
-const HOST_RE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
-const ZERO_PORT_AUTHORITY_RE = /^https?:\/\/[^/?#]*:0+(?:[/?#]|$)/i
+const ASCII_PRINTABLE_RE = /^[\x21-\x7e]+$/
+const RAW_HTTP_AUTH_RE = /^https?:\/\/([^/?#]+)(?:[/?#]|$)/i
+const HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/
+const NUMERIC_DOT_RE = /^[\d.]+$/
+const STRICT_IPV4_RE = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
 const SUMMARY_FIELDS = [
   'availableDomains',
   'takenDomains',
@@ -519,22 +522,50 @@ function isNonNegativeInt(value) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
+function isValidIpv4(host) {
+  return STRICT_IPV4_RE.test(host) && host.split('.').every((part) => Number(part) <= 255)
+}
+
 function isHttpUrl(value) {
-  if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
-    return false
+  if (typeof value !== 'string' || !ASCII_PRINTABLE_RE.test(value)) return false
+  const authMatch = RAW_HTTP_AUTH_RE.exec(value)
+  if (!authMatch) return false
+  const authority = authMatch[1]
+  if (authority.includes('@')) return false
+
+  let rawHost = authority
+  if (authority.startsWith('[')) {
+    const closeIdx = authority.indexOf(']')
+    if (closeIdx <= 1) return false
+    rawHost = authority.slice(0, closeIdx + 1)
+    const rest = authority.slice(closeIdx + 1)
+    if (rest) {
+      if (!/^:\d+$/.test(rest)) return false
+      const p = Number(rest.slice(1))
+      if (!Number.isInteger(p) || p < 1 || p > 65535) return false
+    }
+  } else {
+    const colonIdx = authority.indexOf(':')
+    if (colonIdx !== -1) {
+      if (colonIdx === 0 || authority.indexOf(':', colonIdx + 1) !== -1) return false
+      const portStr = authority.slice(colonIdx + 1)
+      if (!/^\d+$/.test(portStr)) return false
+      const p = Number(portStr)
+      if (!Number.isInteger(p) || p < 1 || p > 65535) return false
+      rawHost = authority.slice(0, colonIdx)
+    }
   }
-  if (ZERO_PORT_AUTHORITY_RE.test(value)) return false
+
   try {
     const u = new URL(value)
     if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname) return false
-    if (!(u.hostname.startsWith('[') && u.hostname.endsWith(']')) && !HOST_RE.test(u.hostname)) {
-      return false
+    if (rawHost.startsWith('[')) {
+      return u.hostname.startsWith('[') && u.hostname.endsWith(']')
     }
-    if (u.port !== '') {
-      const portNum = Number(u.port)
-      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return false
+    if (NUMERIC_DOT_RE.test(rawHost) || NUMERIC_DOT_RE.test(u.hostname)) {
+      return isValidIpv4(rawHost) && isValidIpv4(u.hostname)
     }
-    return true
+    return HOST_RE.test(rawHost) && HOST_RE.test(u.hostname)
   } catch {
     return false
   }
