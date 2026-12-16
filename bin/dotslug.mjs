@@ -405,7 +405,27 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
   }
 }
 
-function printStructuredError(failure, styler) {
+function headersToUsage(headers) {
+  if (!headers) return null
+  return {
+    remaining: headers.remaining !== null ? Number(headers.remaining) : null,
+    plan: headers.plan ?? null,
+    unitsCharged: headers.unitsCharged !== null ? Number(headers.unitsCharged) : null,
+    refundStatus: headers.refundStatus ?? null,
+    warning: headers.warning ?? null,
+  }
+}
+
+function writeJsonError(failure, completedUsage = null) {
+  const payload = {
+    error: failure.error ?? {},
+    usage: headersToUsage(failure.headers),
+    ...(completedUsage ? { completedUsage } : {}),
+  }
+  process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
+}
+
+function printStructuredError(failure, styler, completedUsage = null) {
   const err = failure.error ?? {}
   const statusLabel = failure.status ? `HTTP ${failure.status}` : 'Network error'
   const codeLabel = err.code ? ` (${err.code})` : ''
@@ -432,6 +452,14 @@ function printStructuredError(failure, styler) {
   }
   if (failure.headers?.refundStatus) {
     lines.push(`  ${styler.yellow('Settlement:')} ${failure.headers.refundStatus}`)
+  }
+  if (completedUsage) {
+    const completedParts = []
+    if (completedUsage.unitsCharged !== null) completedParts.push(`${completedUsage.unitsCharged} unit(s)`)
+    if (completedUsage.refundStatus) completedParts.push(`refund status: ${completedUsage.refundStatus}`)
+    if (completedParts.length > 0) {
+      lines.push(`  ${styler.dim('Completed:')} ${completedParts.join(' · ')}`)
+    }
   }
   if (failure.headers?.retryAfter) {
     lines.push(`  ${styler.dim('Retry:')}   Wait ${failure.headers.retryAfter}s before retrying`)
@@ -825,7 +853,11 @@ async function main() {
     })
 
     if (!res.ok) {
-      printStructuredError(res, errStyler)
+      if (opts.format === 'json') {
+        writeJsonError(res)
+      } else {
+        printStructuredError(res, errStyler)
+      }
       process.exit(1)
     }
 
@@ -888,6 +920,8 @@ async function main() {
     return (refundStatusRank[next] ?? 0) > (refundStatusRank[current] ?? 0) ? next : current
   }
 
+  let completedChunks = 0
+
   for (const chunk of chunks) {
     const res = await callCheckApi({
       apiUrl: opts.apiUrl,
@@ -899,9 +933,25 @@ async function main() {
     })
 
     if (!res.ok) {
-      printStructuredError(res, errStyler)
+      const completedUsage =
+        completedChunks > 0
+          ? {
+              remaining: lastRemaining !== null ? Number(lastRemaining) : null,
+              plan: lastPlan,
+              unitsCharged: hasChargedHeader ? totalUnitsCharged : null,
+              refundStatus: highestRefundStatus,
+              warning: lastWarning,
+            }
+          : null
+      if (opts.format === 'json') {
+        writeJsonError(res, completedUsage)
+      } else {
+        printStructuredError(res, errStyler, completedUsage)
+      }
       process.exit(1)
     }
+
+    completedChunks += 1
 
     const batchResults = Array.isArray(res.data?.results) ? res.data.results : []
     aggregatedResults.push(...batchResults)
