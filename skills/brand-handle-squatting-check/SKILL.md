@@ -27,7 +27,7 @@ Start from the canonical brand slug (for example `launchgrid`) and add only high
 
 ### Step 2: Run the batch audit via Dotslug MCP (`https://dotslug.com/mcp`)
 
-Screen all 30 curated TLDs and all 26 standard handles (`--handles all` / `handlePreset: "all"` without `deepSocial` checks 26 standard platforms at `2` units/name; checking all 30 platforms requires `deepSocial: true` / `--deep-social` at `3`–`4` units/name with prepaid credits):
+Screen all 30 curated TLDs and all 26 standard handles (`--handles all` / `handlePreset: "all"` without `deepSocial` checks 26 standard platforms at `2` units/name on free or prepaid keys; checking all 30 platforms requires `deepSocial: true` / `--deep-social` with prepaid credits):
 
 ```json
 {
@@ -37,13 +37,13 @@ Screen all 30 curated TLDs and all 26 standard handles (`--handles all` / `handl
 }
 ```
 
-Include Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) to cover all 30 platforms when checking consumer/brand impersonation risk (`3` units/name with `core` TLDs, `4` units/name with `all` TLDs, prepaid credits required, max `10` names/batch):
+Include Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) with `handlePreset: "all"` to cover all 30 platforms (`4` units/name because `26` standard handles + `deepSocial` combines Extended + Deep Social; `handlePreset: "social"` + `tldPreset: "core"` + `deepSocial: true` checks the 6 social platforms at `3` units/name; prepaid credits required, max `10` names/batch):
 
 ```json
 {
   "names": ["launchgrid", "getlaunchgrid", "launchgridhq"],
   "tldPreset": "core",
-  "handlePreset": "social",
+  "handlePreset": "all",
   "deepSocial": true
 }
 ```
@@ -57,10 +57,10 @@ export DOTSLUG_API_KEY="dsl_live_..."
 npx github:dotslug/dotslug --file brand-variants.txt --preset all --handles all --csv > audit.csv
 ```
 
-With Deep Social and Markdown output (or `npx dotslug` once npm publish completes):
+With Deep Social across all 30 platforms and Markdown output (or `npx dotslug` once npm publish completes):
 
 ```bash
-npx github:dotslug/dotslug launchgrid getlaunchgrid launchgridhq --preset core --handles social --deep-social --md
+npx github:dotslug/dotslug launchgrid getlaunchgrid launchgridhq --preset all --handles all --deep-social --md
 ```
 
 ### Step 4: Present an actionable squatting matrix
