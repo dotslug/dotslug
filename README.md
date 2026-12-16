@@ -195,7 +195,7 @@ Call the same `/api/v1/check` endpoint from code with typed results, honest 3-st
 | --- | --- | --- |
 | Go (pure stdlib) | [dotslug/dotslug-go](https://github.com/dotslug/dotslug-go) | `go get github.com/dotslug/dotslug-go@v0.1.0` |
 | Python (sync + async) | [dotslug/dotslug-python](https://github.com/dotslug/dotslug-python) | `pip install git+https://github.com/dotslug/dotslug-python` |
-| TypeScript / JavaScript | [dotslug/dotslug-js](https://github.com/dotslug/dotslug-js) | `npm install github:dotslug/dotslug-js` |
+| TypeScript / JavaScript | [dotslug/dotslug-js](https://github.com/dotslug/dotslug-js) | `dotslug-sdk` (npm) · `@dotslug/sdk` (JSR) *(pending registry publish)* |
 
 ---
 
