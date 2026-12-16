@@ -483,6 +483,16 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
 }
 
 const VALID_STATUSES = new Set(['available', 'taken', 'uncertain'])
+const VALID_DOMAIN_METHODS = new Set(['rdap', 'whois', 'dns', 'upstream', 'cache'])
+const VALID_HANDLE_METHODS = new Set(['http', 'registry', 'api', 'xfeed', `h${'op'}`, 'proxy', 'cache', 'skipped'])
+const SUMMARY_FIELDS = [
+  'availableDomains',
+  'takenDomains',
+  'uncertainDomains',
+  'availableHandles',
+  'takenHandles',
+  'uncertainHandles',
+]
 
 function isPlainObject(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -492,6 +502,50 @@ function isNonNegativeFinite(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
+function isNonNegativeInt(value) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+}
+
+function isHttpUrl(value) {
+  if (typeof value !== 'string' || !value) return false
+  try {
+    const u = new URL(value)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && Boolean(u.host)
+  } catch {
+    return false
+  }
+}
+
+function isIsoDatetime(value) {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  )
+}
+
+function isValidQuote(value) {
+  return (
+    isPlainObject(value) &&
+    typeof value.registrar === 'string' &&
+    value.registrar.length > 0 &&
+    typeof value.registrarName === 'string' &&
+    value.registrarName.length > 0 &&
+    typeof value.tld === 'string' &&
+    value.tld.length > 0 &&
+    isNonNegativeFinite(value.firstYearUsd) &&
+    isNonNegativeFinite(value.renewalUsd) &&
+    value.currency === 'USD' &&
+    typeof value.atCost === 'boolean' &&
+    isHttpUrl(value.buyUrl) &&
+    (value.note === undefined || typeof value.note === 'string')
+  )
+}
+
+function isValidSummary(value) {
+  return isPlainObject(value) && SUMMARY_FIELDS.every((key) => isNonNegativeInt(value[key]))
+}
+
 function isValidDomainResult(value) {
   return (
     isPlainObject(value) &&
@@ -499,23 +553,24 @@ function isValidDomainResult(value) {
     value.domain.length > 0 &&
     typeof value.tld === 'string' &&
     value.tld.length > 0 &&
+    typeof value.status === 'string' &&
     VALID_STATUSES.has(value.status) &&
     typeof value.method === 'string' &&
-    value.method.length > 0 &&
+    VALID_DOMAIN_METHODS.has(value.method) &&
     typeof value.cached === 'boolean' &&
-    typeof value.checkedAt === 'string' &&
-    value.checkedAt.trim().length > 0 &&
+    isIsoDatetime(value.checkedAt) &&
     isNonNegativeFinite(value.latencyMs) &&
     Array.isArray(value.registrars) &&
-    value.registrars.every(isPlainObject) &&
+    value.registrars.every(isValidQuote) &&
     'cheapestFirstYear' in value &&
-    (value.cheapestFirstYear === null || isPlainObject(value.cheapestFirstYear)) &&
+    (value.cheapestFirstYear === null || isValidQuote(value.cheapestFirstYear)) &&
     'cheapestRenewal' in value &&
-    (value.cheapestRenewal === null || isPlainObject(value.cheapestRenewal)) &&
+    (value.cheapestRenewal === null || isValidQuote(value.cheapestRenewal)) &&
     'vaneformSlug' in value &&
     (value.vaneformSlug === null || typeof value.vaneformSlug === 'string') &&
     'vaneformUrl' in value &&
-    (value.vaneformUrl === null || typeof value.vaneformUrl === 'string')
+    (value.vaneformUrl === null || isHttpUrl(value.vaneformUrl)) &&
+    (value.reason === undefined || typeof value.reason === 'string')
   )
 }
 
@@ -528,15 +583,17 @@ function isValidHandleResult(value) {
     value.platformLabel.length > 0 &&
     typeof value.handle === 'string' &&
     value.handle.length > 0 &&
+    typeof value.status === 'string' &&
     VALID_STATUSES.has(value.status) &&
-    typeof value.profileUrl === 'string' &&
-    value.profileUrl.length > 0 &&
+    isHttpUrl(value.profileUrl) &&
     typeof value.method === 'string' &&
-    value.method.length > 0 &&
+    VALID_HANDLE_METHODS.has(value.method) &&
     typeof value.cached === 'boolean' &&
-    typeof value.checkedAt === 'string' &&
-    value.checkedAt.trim().length > 0 &&
-    isNonNegativeFinite(value.latencyMs)
+    isIsoDatetime(value.checkedAt) &&
+    isNonNegativeFinite(value.latencyMs) &&
+    (value.category === undefined || typeof value.category === 'string') &&
+    (value.tier === undefined || typeof value.tier === 'string') &&
+    (value.reason === undefined || typeof value.reason === 'string')
   )
 }
 
@@ -548,14 +605,16 @@ function isValidNameResult(value, expectedName) {
     (expectedName === undefined || value.query === expectedName) &&
     typeof value.slug === 'string' &&
     value.slug.trim().length > 0 &&
-    isPlainObject(value.summary) &&
-    typeof value.checkedAt === 'string' &&
-    value.checkedAt.trim().length > 0 &&
+    'requestedTld' in value &&
+    (value.requestedTld === null || (typeof value.requestedTld === 'string' && value.requestedTld.length > 0)) &&
+    isValidSummary(value.summary) &&
+    isIsoDatetime(value.checkedAt) &&
     isNonNegativeFinite(value.durationMs) &&
     Array.isArray(value.domains) &&
     value.domains.every(isValidDomainResult) &&
     Array.isArray(value.handles) &&
-    value.handles.every(isValidHandleResult)
+    value.handles.every(isValidHandleResult) &&
+    (value.meta === undefined || isPlainObject(value.meta))
   )
 }
 

@@ -181,7 +181,7 @@ Credits never expire. No recurring subscriptions.
 | **Builder Pack** | **$19** | `12,000` units *(+15% first top-up = 13,800)* | All 30 TLDs + 30 handles, up to 50 names/batch, 100 req/min, Card · Alipay · WeChat · Crypto |
 | **Scale Pack** | **$49** | `40,000` units *(+15% first top-up = 46,000)* | All 30 TLDs + 30 handles, up to 50 names/batch, 150 req/min, PDF invoice, Card · Alipay · WeChat · Crypto |
 
-**Unit Metering**: Core (`<=10` TLDs, `<=8` non-deep handles) = `1` unit/name · Extended (`>10` TLDs, `>8` handles, or `forceRefresh`) = `2` units/name · Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) = `3` units/name (`4` with Extended). All-uncertain responses charge `0` units.
+**Unit Metering (by resolved targets)**: Core (`<=10` TLDs, `<=8` non-deep handles, cached, zero deep targets) = `1` unit/name · Extended (`>10` TLDs, `>8` non-deep handles, or `forceRefresh`, including requests with `0` resolved deep targets) = `2` units/name · Deep Social (when resolved handles include `producthunt`, `instagram`, `reddit`, or `linkedin`; max `10` names/batch) = `3` units/name (`4` with Extended). Confirmed all-uncertain responses charge `0` units.
 
 Get an API key at [dotslug.com/account](https://dotslug.com/account) · View pricing at [dotslug.com/pricing](https://dotslug.com/pricing) · Read full docs at [dotslug.com/docs](https://dotslug.com/docs).
 
