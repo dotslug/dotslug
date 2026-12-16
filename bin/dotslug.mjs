@@ -498,7 +498,8 @@ const VALID_TLD_RE = /^[a-z]{2,24}$/
 const UTC_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/
 const ASCII_PRINTABLE_RE = /^[\x21-\x7e]+$/
 const RAW_HTTP_AUTH_RE = /^https?:\/\/([^/?#]+)(?:[/?#]|$)/i
-const HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/
+const DNS_LABEL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
+const NUMERIC_OR_HEX_LABEL_RE = /^(?:\d+|0x[0-9a-fA-F]+)$/i
 const NUMERIC_DOT_RE = /^[\d.]+$/
 const STRICT_IPV4_RE = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
 const SUMMARY_FIELDS = [
@@ -526,6 +527,14 @@ function isValidIpv4(host) {
   return STRICT_IPV4_RE.test(host) && host.split('.').every((part) => Number(part) <= 255)
 }
 
+function isValidDnsHost(host) {
+  const trimmed = host.endsWith('.') ? host.slice(0, -1) : host
+  if (trimmed.length === 0 || trimmed.length > 253 || trimmed.includes('..')) return false
+  const labels = trimmed.split('.')
+  if (!labels.every((label) => DNS_LABEL_RE.test(label))) return false
+  return !NUMERIC_OR_HEX_LABEL_RE.test(labels[labels.length - 1])
+}
+
 function isHttpUrl(value) {
   if (typeof value !== 'string' || !ASCII_PRINTABLE_RE.test(value)) return false
   const authMatch = RAW_HTTP_AUTH_RE.exec(value)
@@ -538,6 +547,7 @@ function isHttpUrl(value) {
     const closeIdx = authority.indexOf(']')
     if (closeIdx <= 1) return false
     rawHost = authority.slice(0, closeIdx + 1)
+    if (rawHost.includes('%')) return false
     const rest = authority.slice(closeIdx + 1)
     if (rest) {
       if (!/^:\d+$/.test(rest)) return false
@@ -560,12 +570,13 @@ function isHttpUrl(value) {
     const u = new URL(value)
     if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname) return false
     if (rawHost.startsWith('[')) {
-      return u.hostname.startsWith('[') && u.hostname.endsWith(']')
+      return u.hostname.startsWith('[') && u.hostname.endsWith(']') && !u.hostname.includes('%')
     }
     if (NUMERIC_DOT_RE.test(rawHost) || NUMERIC_DOT_RE.test(u.hostname)) {
       return isValidIpv4(rawHost) && isValidIpv4(u.hostname)
     }
-    return HOST_RE.test(rawHost) && HOST_RE.test(u.hostname)
+    if (isValidIpv4(rawHost) && isValidIpv4(u.hostname)) return true
+    return isValidDnsHost(rawHost) && isValidDnsHost(u.hostname)
   } catch {
     return false
   }
