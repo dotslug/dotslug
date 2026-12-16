@@ -77,7 +77,7 @@ npx github:dotslug/dotslug launchgrid --preset all --handles all --deep-social
 | `--preset <name>` | TLD preset: `core` (10), `brand` (8), `tech` (6), `creator` (6), `all` (30) |
 | `--tlds <csv>` | Explicit comma-separated ICANN TLDs (e.g. `com,ai,dev,store`) |
 | `--handles <preset>` | Handle preset (`core`, `dev`, `creator`, `social`, `all`), comma-separated platforms, or `none` |
-| `--deep-social` | Enable Instagram, LinkedIn, Reddit, and Product Hunt checks (defaults `--handles` to `all` if omitted; cannot be paired with `none`, `core`, or `dev`; prepaid credits, 3–4 units/name) |
+| `--deep-social` | Enable `producthunt`, `instagram`, `reddit`, and `linkedin` checks (prepaid credits, 3–4 units/name, max 10 names/batch). Defaults `--handles` to `all` when omitted; rejects `--handles none`, `core`, `dev`, or handle lists without deep platforms. Explicit deep platforms in `--handles` also trigger Deep Social metering |
 | `--force-refresh` | Bypass cache for live lookups (`2` units/name) |
 | `-f, --file <path>` | Read candidates from file or `-` for stdin (auto-chunks up to 50 names/request) |
 | `--json` / `--csv` / `--md` | Machine-readable JSON, RFC 4180 CSV, or Markdown table output |
