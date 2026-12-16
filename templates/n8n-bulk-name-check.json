@@ -2,6 +2,21 @@
   "name": "Dotslug Bulk Name & Handle Check",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Dotslug bulk name screener\n1. Create a free key at https://dotslug.com/account (100 non-expiring signup units).\n2. Add a **Header Auth** credential: Name `Authorization`, Value `Bearer dsl_live_...`.\n3. Edit the candidate list in **Prepare Candidates** (batch limits: free key 5 names, prepaid packs 50).\n\nVerdicts are 3-state (`available` / `taken` / `uncertain`); `uncertain` is never treated as available. Docs: https://dotslug.com/docs",
+        "height": 300,
+        "width": 420
+      },
+      "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0005",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        20
+      ]
+    },
+    {
       "parameters": {},
       "id": "b62f8b01-7e5f-4c9a-9a14-1a0f8f0f0001",
       "name": "Manual Trigger",
@@ -29,13 +44,11 @@
       "parameters": {
         "method": "POST",
         "url": "https://dotslug.com/api/v1/check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{$env.DOTSLUG_API_KEY}}"
-            },
             {
               "name": "Content-Type",
               "value": "application/json"
@@ -56,7 +69,13 @@
       "position": [
         700,
         300
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Dotslug API Key (Authorization: Bearer dsl_live_...)"
+        }
+      }
     },
     {
       "parameters": {

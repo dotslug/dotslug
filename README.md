@@ -20,26 +20,31 @@ npx dotslug launchgrid voxly kova
 
 # Check a list from a file (auto-chunks up to 50 names/request)
 npx dotslug --file names.txt --preset core --handles dev
+
+# Or run straight from this GitHub repo (no npm registry needed)
+npx github:dotslug/dotslug launchgrid
 ```
 
 ### Example Output
 
-```text
-launchgrid  4/10 domains available · 3/4 handles available · 412ms
+Illustrative output. Availability changes over time; registrar prices come from the catalog snapshot verified on `2026-12-09`.
 
-DOMAIN          STATUS     BEST 3-YR  PRICE                  REGISTRAR / INFO
-──────────────  ─────────  ─────────  ─────────────────────  ──────────────────────────
-launchgrid.com  taken              -  -                      https://vaneform.com/e/launchgrid-com
-launchgrid.ai   available  $234.00/3yr  $78.00/yr            Cloudflare (at-cost)
-launchgrid.dev  available   $30.54/3yr  $10.18/yr            Cloudflare (at-cost)
-launchgrid.app  available   $38.61/3yr  $8.75 1st / $14.93 ren  Porkbun
+```text
+shipkoala  4/10 domains available · 3/4 handles available · 412ms
+
+DOMAIN         STATUS     BEST 3-YR    PRICE                   REGISTRAR / INFO
+─────────────  ─────────  ───────────  ──────────────────────  ─────────────────────────────────────────────────
+shipkoala.com  taken                -  -                       https://vaneform.com/?q=shipkoala.com&utm_source=dotslug&utm_medium=referral
+shipkoala.ai   available  $240.00/3yr  $80.00/yr               Cloudflare (at-cost)
+shipkoala.dev  available   $32.08/3yr  $6.84 1st / $12.62 ren  Spaceship
+shipkoala.app  available   $36.60/3yr  $8.20 1st / $14.20 ren  Cloudflare (at-cost)
 
 HANDLE  STATUS     PROFILE
 ──────  ─────────  ──────────────────────────────
-GitHub  available  https://github.com/launchgrid
-X       uncertain  https://x.com/launchgrid
-npm     available  https://www.npmjs.com/package/launchgrid
-PyPI    available  https://pypi.org/project/launchgrid/
+GitHub  available  https://github.com/shipkoala
+X       uncertain  https://x.com/shipkoala
+npm     available  https://www.npmjs.com/package/shipkoala
+PyPI    available  https://pypi.org/project/shipkoala/
 
 Credits remaining: 14  |  Plan: anonymous  |  Charged: 1 unit(s)  |  412ms
 ```
@@ -182,9 +187,21 @@ Get an API key at [dotslug.com/account](https://dotslug.com/account) · View pri
 
 ---
 
+## Official SDKs
+
+Call the same `/api/v1/check` endpoint from code with typed results, honest 3-state verdicts, and registrar quote helpers:
+
+| Language | Repository | Install |
+| --- | --- | --- |
+| Go (pure stdlib) | [dotslug/dotslug-go](https://github.com/dotslug/dotslug-go) | `go get github.com/dotslug/dotslug-go@v0.1.0` |
+| Python (sync + async) | [dotslug/dotslug-python](https://github.com/dotslug/dotslug-python) | `pip install git+https://github.com/dotslug/dotslug-python` |
+| TypeScript / JavaScript | [dotslug/dotslug-js](https://github.com/dotslug/dotslug-js) | `npm install github:dotslug/dotslug-js` |
+
+---
+
 ## Workflow Templates
 
-- **n8n Bulk Name Screener** — [`templates/n8n-bulk-name-check.json`](./templates/n8n-bulk-name-check.json): Import into n8n, set `DOTSLUG_API_KEY`, and automatically batch-screen candidate names for available `.com`/`.ai` domains + `github`/`npm` handles.
+- **n8n Bulk Name Screener** — [`templates/n8n-bulk-name-check.json`](./templates/n8n-bulk-name-check.json): Import into n8n, attach a Header Auth credential (`Authorization: Bearer dsl_live_...`), and automatically batch-screen candidate names for available `.com`/`.ai` domains + `github`/`npm` handles.
 - **Google Sheets Add-On Script** — [`templates/google-sheets-dotslug.gs`](./templates/google-sheets-dotslug.gs): Paste into Extensions → Apps Script for `=DOTSLUG_CHECK(A2)` and a **Dotslug → Bulk Check Selected Rows (up to 50)** menu item.
 
 ---
