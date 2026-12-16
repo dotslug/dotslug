@@ -299,18 +299,35 @@ function buildPayloadOptions(opts) {
   if (opts.tlds) payload.tlds = opts.tlds
   if (opts.handles !== null) {
     if (opts.handles === 'none' || opts.handles === '') {
+      if (opts.deepSocial) {
+        throw new Error(
+          '--deep-social cannot be combined with --handles none. Omit --handles or pass --handles all|social|creator or a deep platform (instagram, linkedin, reddit, producthunt).',
+        )
+      }
       payload.handles = []
     } else if (HANDLE_PRESETS.has(opts.handles)) {
+      if (opts.deepSocial && !['all', 'social', 'creator'].includes(opts.handles)) {
+        throw new Error(
+          `--deep-social requires --handles all|social|creator or an explicit deep platform (got "--handles ${opts.handles}"). Omit --handles to include all 30 handles.`,
+        )
+      }
       payload.handlePreset = opts.handles
     } else {
       const list = opts.handles
         .split(',')
         .map((item) => item.trim().toLowerCase())
         .filter(Boolean)
+      if (opts.deepSocial && !list.some((h) => DEEP_SOCIAL_HANDLES.has(h))) {
+        throw new Error(
+          '--deep-social requires at least one deep platform (instagram, linkedin, reddit, producthunt) in --handles, or omitting --handles.',
+        )
+      }
       if (list.length > 0) {
         payload.handles = list
       }
     }
+  } else if (opts.deepSocial) {
+    payload.handlePreset = 'all'
   }
   if (opts.deepSocial) payload.deepSocial = true
   if (opts.forceRefresh) payload.forceRefresh = true
@@ -369,7 +386,21 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
     retryAfter: response.headers.get('retry-after'),
   }
 
-  const rawText = await response.text()
+  let rawText = ''
+  try {
+    rawText = await response.text()
+  } catch (err) {
+    return {
+      ok: false,
+      status: response.status,
+      headers: metaHeaders,
+      error: {
+        code: 'response_read_error',
+        message: `Failed to read response body from ${endpoint}: ${err instanceof Error ? err.message : String(err)}`,
+      },
+    }
+  }
+
   let parsed = null
   try {
     parsed = rawText ? JSON.parse(rawText) : null
@@ -379,7 +410,7 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
 
   if (!response.ok) {
     const structured =
-      parsed && typeof parsed === 'object' && parsed.error && typeof parsed.error === 'object'
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.error && typeof parsed.error === 'object'
         ? parsed.error
         : {
             code: `http_${response.status}`,
@@ -397,12 +428,65 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
     }
   }
 
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      ok: false,
+      status: response.status,
+      headers: metaHeaders,
+      error: {
+        code: 'invalid_response',
+        message: `Expected JSON object from ${endpoint} (HTTP ${response.status}).`,
+      },
+    }
+  }
+
+  if (Array.isArray(body.names)) {
+    const expected = body.names.length
+    const okBatch =
+      Array.isArray(parsed.results) &&
+      parsed.results.length === expected &&
+      (parsed.count === undefined || parsed.count === parsed.results.length) &&
+      parsed.results.every(isValidNameResult)
+    if (!okBatch) {
+      return {
+        ok: false,
+        status: response.status,
+        headers: metaHeaders,
+        error: {
+          code: 'invalid_response',
+          message: `Unexpected batch response from ${endpoint}: expected ${expected} result(s).`,
+        },
+      }
+    }
+  } else if (!isValidNameResult(parsed)) {
+    return {
+      ok: false,
+      status: response.status,
+      headers: metaHeaders,
+      error: {
+        code: 'invalid_response',
+        message: `Unexpected name-check response shape from ${endpoint}.`,
+      },
+    }
+  }
+
   return {
     ok: true,
     status: response.status,
     headers: metaHeaders,
     data: parsed,
   }
+}
+
+function isValidNameResult(value) {
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      typeof value.slug === 'string' &&
+      Array.isArray(value.domains) &&
+      Array.isArray(value.handles),
+  )
 }
 
 function headersToUsage(headers) {
@@ -789,13 +873,24 @@ function renderFooter(meta, styler) {
   return baseLine
 }
 
+function exitValidationError({ jsonMode, errStyler, code, message, plainText }) {
+  if (jsonMode) {
+    writeJsonError({ error: { code, message }, headers: null })
+  } else {
+    process.stderr.write(plainText ?? `${errStyler ? errStyler.red('Error:') : 'Error:'} ${message}\n`)
+  }
+  process.exit(2)
+}
+
 async function main() {
+  const argv = process.argv.slice(2)
+  const wantsJson = argv.includes('--json')
   let opts
   try {
-    opts = parseArgs(process.argv.slice(2))
+    opts = parseArgs(argv)
   } catch (err) {
-    process.stderr.write(`Error: ${err instanceof Error ? err.message : String(err)}\n`)
-    process.exit(2)
+    const message = err instanceof Error ? err.message : String(err)
+    exitValidationError({ jsonMode: wantsJson, code: 'invalid_arguments', message })
   }
 
   if (opts.help) {
@@ -822,24 +917,41 @@ async function main() {
           : readFileSync(resolve(process.cwd(), opts.file), 'utf8')
       fileNames.push(...parseNamesFromText(content))
     } catch (err) {
-      process.stderr.write(
-        errStyler.red(
-          `Error reading file "${opts.file}": ${err instanceof Error ? err.message : String(err)}\n`,
-        ),
-      )
-      process.exit(2)
+      const message = `Error reading file "${opts.file}": ${err instanceof Error ? err.message : String(err)}`
+      exitValidationError({
+        jsonMode: opts.format === 'json',
+        errStyler,
+        code: 'file_read_error',
+        message,
+        plainText: errStyler.red(`${message}\n`),
+      })
     }
   }
 
   const allNames = dedupePreserveOrder([...opts.names, ...fileNames])
   if (allNames.length === 0) {
-    process.stderr.write(
-      `${errStyler.red('Error:')} Provide at least one project name or --file <path>.\nRun "dotslug --help" for usage.\n`,
-    )
-    process.exit(2)
+    const message = 'Provide at least one project name or --file <path>.'
+    exitValidationError({
+      jsonMode: opts.format === 'json',
+      errStyler,
+      code: 'missing_input',
+      message,
+      plainText: `${errStyler.red('Error:')} ${message}\nRun "dotslug --help" for usage.\n`,
+    })
   }
 
-  const sharedPayload = buildPayloadOptions(opts)
+  let sharedPayload
+  try {
+    sharedPayload = buildPayloadOptions(opts)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    exitValidationError({
+      jsonMode: opts.format === 'json',
+      errStyler,
+      code: 'invalid_options',
+      message,
+    })
+  }
   const isSingle = allNames.length === 1 && !opts.file
 
   if (isSingle) {
@@ -953,7 +1065,7 @@ async function main() {
 
     completedChunks += 1
 
-    const batchResults = Array.isArray(res.data?.results) ? res.data.results : []
+    const batchResults = res.data.results
     aggregatedResults.push(...batchResults)
     totalDurationMs += Number(res.data?.durationMs ?? 0)
     if (res.headers.unitsCharged !== null) {
