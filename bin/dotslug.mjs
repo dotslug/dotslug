@@ -9,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_API_URL = 'https://dotslug.com'
 const TLD_PRESETS = new Set(['core', 'brand', 'tech', 'creator', 'all'])
 const HANDLE_PRESETS = new Set(['core', 'dev', 'creator', 'social', 'all'])
+const DEEP_SOCIAL_HANDLES = new Set(['instagram', 'linkedin', 'reddit', 'producthunt'])
 const STANDARD_BATCH_MAX = 50
 const DEEP_SOCIAL_BATCH_MAX = 10
 const API_REQUEST_TIMEOUT_MS = 60_000
@@ -841,7 +842,11 @@ async function main() {
     return
   }
 
-  const maxBatchSize = opts.deepSocial ? DEEP_SOCIAL_BATCH_MAX : STANDARD_BATCH_MAX
+  const hasDeepHandles =
+    Array.isArray(sharedPayload.handles) &&
+    sharedPayload.handles.some((handle) => DEEP_SOCIAL_HANDLES.has(handle))
+  const maxBatchSize =
+    opts.deepSocial || hasDeepHandles ? DEEP_SOCIAL_BATCH_MAX : STANDARD_BATCH_MAX
   const chunks = chunkArray(allNames, maxBatchSize)
   const aggregatedResults = []
   let totalDurationMs = 0

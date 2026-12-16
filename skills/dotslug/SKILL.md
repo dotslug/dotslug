@@ -65,6 +65,6 @@ For each recommended name, show:
 ## Presets & Unit Metering
 
 - **TLD presets (`tldPreset`)**: `core` (10), `brand` (8), `tech` (6), `creator` (6), `all` (30). Pass `tlds` for any valid ICANN TLD.
-- **Handle presets (`handlePreset`)**: `core` (8), `dev` (8), `creator` (8), `social` (6), `all` (30). Default API/MCP subset when omitted: `github`, `x`, `npm`, `pypi`.
+- **Handle presets (`handlePreset`)**: `core` (8), `dev` (8), `creator` (7 standard / 8 with `deepSocial`), `social` (3 standard / 6 with `deepSocial`), `all` (26 standard / 30 with `deepSocial`). Default API/MCP subset when omitted: `github`, `x`, `npm`, `pypi`.
 - **Deep Social (`deepSocial: true`)**: Enables residential-proxied checks for `instagram`, `linkedin`, `reddit`, and `producthunt` (requires prepaid credits; max 10 names/batch).
 - **Metering**: Core = `1` unit/name, Extended (`>10` TLDs, `>8` non-deep handles, or `forceRefresh`) = `2` units/name, Deep Social = `3` units/name (`4` with Extended). All-uncertain checks cost `0` units.
