@@ -364,6 +364,7 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
     remaining: response.headers.get('x-dotslug-remaining'),
     plan: response.headers.get('x-dotslug-plan'),
     unitsCharged: response.headers.get('x-dotslug-units-charged'),
+    refundStatus: response.headers.get('x-dotslug-refund-status')?.trim() || null,
     warning: response.headers.get('x-dotslug-warning'),
     retryAfter: response.headers.get('retry-after'),
   }
@@ -428,6 +429,9 @@ function printStructuredError(failure, styler) {
   }
   if (err.accountUrl) {
     lines.push(`  ${styler.cyan('Account:')} ${err.accountUrl}`)
+  }
+  if (failure.headers?.refundStatus) {
+    lines.push(`  ${styler.yellow('Settlement:')} ${failure.headers.refundStatus}`)
   }
   if (failure.headers?.retryAfter) {
     lines.push(`  ${styler.dim('Retry:')}   Wait ${failure.headers.retryAfter}s before retrying`)
@@ -566,6 +570,7 @@ function renderMarkdown(results, meta) {
   if (meta.remaining !== null) footerParts.push(`Credits remaining: **${meta.remaining}**`)
   if (meta.plan) footerParts.push(`Plan: \`${meta.plan}\``)
   if (meta.totalUnitsCharged !== null) footerParts.push(`Charged: **${meta.totalUnitsCharged}** unit(s)`)
+  if (meta.refundStatus) footerParts.push(`Refund status: \`${meta.refundStatus}\``)
   if (footerParts.length > 0) {
     lines.push('')
     lines.push(`> ${footerParts.join(' · ')}`)
@@ -743,6 +748,9 @@ function renderFooter(meta, styler) {
   if (meta.totalUnitsCharged !== null) {
     parts.push(`${styler.dim('Charged:')} ${meta.totalUnitsCharged} unit(s)`)
   }
+  if (meta.refundStatus) {
+    parts.push(`${styler.yellow('Refund status:')} ${meta.refundStatus}`)
+  }
   if (typeof meta.totalDurationMs === 'number') {
     parts.push(styler.dim(`${meta.totalDurationMs}ms`))
   }
@@ -826,6 +834,7 @@ async function main() {
       plan: res.headers.plan,
       totalUnitsCharged:
         res.headers.unitsCharged !== null ? Number(res.headers.unitsCharged) : null,
+      refundStatus: res.headers.refundStatus,
       warning: res.headers.warning,
       totalDurationMs: res.data?.durationMs,
     }
@@ -854,7 +863,15 @@ async function main() {
   let hasChargedHeader = false
   let lastRemaining = null
   let lastPlan = null
+  let highestRefundStatus = null
   let lastWarning = null
+
+  const refundStatusRank = { open: 1, refund_uncertain: 2, debit_uncertain: 3 }
+  const pickHigherRefundStatus = (current, next) => {
+    if (!next) return current
+    if (!current) return next
+    return (refundStatusRank[next] ?? 0) > (refundStatusRank[current] ?? 0) ? next : current
+  }
 
   for (const chunk of chunks) {
     const res = await callCheckApi({
@@ -880,6 +897,7 @@ async function main() {
     }
     if (res.headers.remaining !== null) lastRemaining = res.headers.remaining
     if (res.headers.plan) lastPlan = res.headers.plan
+    highestRefundStatus = pickHigherRefundStatus(highestRefundStatus, res.headers.refundStatus)
     if (res.headers.warning) lastWarning = res.headers.warning
   }
 
@@ -887,6 +905,7 @@ async function main() {
     remaining: lastRemaining,
     plan: lastPlan,
     totalUnitsCharged: hasChargedHeader ? totalUnitsCharged : null,
+    refundStatus: highestRefundStatus,
     warning: lastWarning,
     totalDurationMs,
   }
