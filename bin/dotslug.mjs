@@ -441,12 +441,16 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
   }
 
   if (Array.isArray(body.names)) {
-    const expected = body.names.length
+    const expectedNames = body.names
     const okBatch =
+      typeof parsed.count === 'number' &&
+      parsed.count === expectedNames.length &&
+      typeof parsed.durationMs === 'number' &&
+      Number.isFinite(parsed.durationMs) &&
+      parsed.durationMs >= 0 &&
       Array.isArray(parsed.results) &&
-      parsed.results.length === expected &&
-      (parsed.count === undefined || parsed.count === parsed.results.length) &&
-      parsed.results.every(isValidNameResult)
+      parsed.results.length === expectedNames.length &&
+      parsed.results.every((item, idx) => isValidNameResult(item, expectedNames[idx]))
     if (!okBatch) {
       return {
         ok: false,
@@ -454,11 +458,11 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
         headers: metaHeaders,
         error: {
           code: 'invalid_response',
-          message: `Unexpected batch response from ${endpoint}: expected ${expected} result(s).`,
+          message: `Unexpected batch response from ${endpoint}: expected ${expectedNames.length} ordered result(s) with count and finite durationMs.`,
         },
       }
     }
-  } else if (!isValidNameResult(parsed)) {
+  } else if (!isValidNameResult(parsed, body.name)) {
     return {
       ok: false,
       status: response.status,
@@ -478,14 +482,51 @@ async function callCheckApi({ apiUrl, apiKey, body }) {
   }
 }
 
-function isValidNameResult(value) {
-  return Boolean(
-    value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      typeof value.slug === 'string' &&
-      Array.isArray(value.domains) &&
-      Array.isArray(value.handles),
+function isPlainObject(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
+}
+
+function isValidDomainResult(value) {
+  return (
+    isPlainObject(value) &&
+    typeof value.domain === 'string' &&
+    value.domain.length > 0 &&
+    typeof value.tld === 'string' &&
+    value.tld.length > 0 &&
+    typeof value.status === 'string' &&
+    value.status.length > 0
+  )
+}
+
+function isValidHandleResult(value) {
+  return (
+    isPlainObject(value) &&
+    typeof value.platform === 'string' &&
+    value.platform.length > 0 &&
+    typeof value.handle === 'string' &&
+    typeof value.status === 'string' &&
+    value.status.length > 0
+  )
+}
+
+function isValidNameResult(value, expectedName) {
+  return (
+    isPlainObject(value) &&
+    typeof value.query === 'string' &&
+    value.query.trim().length > 0 &&
+    (expectedName === undefined || value.query === expectedName) &&
+    typeof value.slug === 'string' &&
+    value.slug.trim().length > 0 &&
+    isPlainObject(value.summary) &&
+    typeof value.checkedAt === 'string' &&
+    value.checkedAt.trim().length > 0 &&
+    typeof value.durationMs === 'number' &&
+    Number.isFinite(value.durationMs) &&
+    value.durationMs >= 0 &&
+    Array.isArray(value.domains) &&
+    value.domains.every(isValidDomainResult) &&
+    Array.isArray(value.handles) &&
+    value.handles.every(isValidHandleResult)
   )
 }
 
