@@ -840,9 +840,24 @@ async function main() {
     }
 
     if (opts.format === 'json') {
-      process.stdout.write(`${JSON.stringify(res.data, null, 2)}\n`)
+      const payload = meta.refundStatus
+        ? {
+            ...res.data,
+            usage: {
+              remaining: meta.remaining !== null ? Number(meta.remaining) : null,
+              plan: meta.plan,
+              unitsCharged: meta.totalUnitsCharged,
+              refundStatus: meta.refundStatus,
+              warning: meta.warning,
+            },
+          }
+        : res.data
+      process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
     } else if (opts.format === 'csv') {
       process.stdout.write(renderCsv([res.data]))
+      if (meta.refundStatus) {
+        process.stderr.write(`Refund status: ${meta.refundStatus}\n`)
+      }
     } else if (opts.format === 'md') {
       process.stdout.write(renderMarkdown([res.data], meta))
     } else {
@@ -911,19 +926,28 @@ async function main() {
   }
 
   if (opts.format === 'json') {
-    process.stdout.write(
-      `${JSON.stringify(
-        {
-          results: aggregatedResults,
-          count: aggregatedResults.length,
-          durationMs: totalDurationMs,
-        },
-        null,
-        2,
-      )}\n`,
-    )
+    const payload = {
+      results: aggregatedResults,
+      count: aggregatedResults.length,
+      durationMs: totalDurationMs,
+      ...(meta.refundStatus
+        ? {
+            usage: {
+              remaining: meta.remaining !== null ? Number(meta.remaining) : null,
+              plan: meta.plan,
+              unitsCharged: meta.totalUnitsCharged,
+              refundStatus: meta.refundStatus,
+              warning: meta.warning,
+            },
+          }
+        : {}),
+    }
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
   } else if (opts.format === 'csv') {
     process.stdout.write(renderCsv(aggregatedResults))
+    if (meta.refundStatus) {
+      process.stderr.write(`Refund status: ${meta.refundStatus}\n`)
+    }
   } else if (opts.format === 'md') {
     process.stdout.write(renderMarkdown(aggregatedResults, meta))
   } else {
