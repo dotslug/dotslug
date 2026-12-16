@@ -57,17 +57,17 @@ Read candidate names from a file (newlines, commas, or `#` comments supported) o
 
 ```bash
 # Export CSV for spreadsheets
-npx dotslug --file names.txt --csv > candidates.csv
+npx github:dotslug/dotslug --file names.txt --csv > candidates.csv
 
 # Export Markdown table for PRs, issues, or Notion
-npx dotslug launchgrid voxly kova --md
+npx github:dotslug/dotslug launchgrid voxly kova --md
 
 # Raw API JSON for jq / scripts
-npx dotslug launchgrid --json | jq '.domains[] | select(.status=="available") | .domain'
+npx github:dotslug/dotslug launchgrid --json | jq '.domains[] | select(.status=="available") | .domain'
 
 # Full 30 TLDs + Deep Social (Instagram, LinkedIn, Reddit, Product Hunt)
 export DOTSLUG_API_KEY="dsl_live_your_key_here"
-npx dotslug launchgrid --preset all --handles social --deep-social
+npx github:dotslug/dotslug launchgrid --preset all --handles social --deep-social
 ```
 
 ### CLI Options

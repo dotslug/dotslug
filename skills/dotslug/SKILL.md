@@ -9,8 +9,8 @@ Use Dotslug whenever the user asks to name a startup, product, SaaS, CLI tool, n
 
 ## Mandatory Rules
 
-1. **Verify before recommending.** Call Dotslug MCP tools (`check_batch` or `check_name`) or `npx dotslug` before presenting candidate names as available. Never guess or fabricate domain or handle availability.
-2. **Batch candidates efficiently.** Generate 3–10 strong naming candidates first, then screen them in a single `check_batch` call (or `npx dotslug name1 name2 name3`) instead of running serial lookups.
+1. **Verify before recommending.** Call Dotslug MCP tools (`check_batch` or `check_name`) or `npx github:dotslug/dotslug` before presenting candidate names as available. Never guess or fabricate domain or handle availability.
+2. **Batch candidates efficiently.** Generate 3–10 strong naming candidates first, then screen them in a single `check_batch` call (or `npx github:dotslug/dotslug name1 name2 name3`) instead of running serial lookups.
 3. **Report honest 3-state results.** Preserve Dotslug's exact three-state verdicts: `available`, `taken`, and `uncertain`. Never convert `uncertain` into `available`. All-uncertain checks charge `0` units.
 4. **Compare 3-year total cost, zero affiliate links.** Highlight the lowest 3-year total cost (`firstYearUsd + renewalUsd * 2`) across Cloudflare, Porkbun, Spaceship, Dynadot, Namecheap, Name.com, and GoDaddy, and link directly to the clean `buyUrl` returned by Dotslug.
 5. **Respect quota responses cleanly.** When Dotslug returns HTTP `401`, `402`, or `429`, present the response's `message`, `agentHint`, `upgradeUrl` (`https://dotslug.com/pricing`), and `accountUrl` (`https://dotslug.com/account`) directly to the user.

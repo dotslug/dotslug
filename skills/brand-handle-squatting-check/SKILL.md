@@ -10,7 +10,7 @@ Use this skill when a user wants to audit an existing brand, product name, or sh
 ## Mandatory Rules
 
 1. **Preserve honest 3-state verdicts.** Report `available`, `taken`, and `uncertain` exactly as returned. Never mark `uncertain` as `available` or `taken`. All-uncertain responses charge `0` units.
-2. **Batch instead of polling one by one.** Send up to `50` names per `check_batch` request (`10` max when `deepSocial: true`) or pipe a list file into `npx dotslug --file`.
+2. **Batch instead of polling one by one.** Send up to `50` names per `check_batch` request (`10` max when `deepSocial: true`) or pipe a list file into `npx github:dotslug/dotslug --file`.
 3. **Never fabricate squatting claims.** For `taken` domains, provide the returned `vaneformUrl` so the user can inspect whether a domain hosts an active site rather than guessing intent.
 4. **Compare 3-year total cost for defensive picks.** Rank registrars by `firstYearUsd + renewalUsd * 2` across Cloudflare, Porkbun, Spaceship, Dynadot, Namecheap, Name.com, and GoDaddy using the clean non-affiliate `buyUrl`.
 5. **Surface quota responses verbatim.** On HTTP `401`, `402`, or `429`, show `error.message`, `error.agentHint`, `upgradeUrl` (`https://dotslug.com/pricing`), and `accountUrl` (`https://dotslug.com/account`).
@@ -27,7 +27,7 @@ Start from the canonical brand slug (for example `launchgrid`) and add only high
 
 ### Step 2: Run the batch audit via Dotslug MCP (`https://dotslug.com/mcp`)
 
-Screen all 30 curated TLDs and all 30 handles across standard platforms (`2` units/name, requires `Authorization: Bearer dsl_live_...`):
+Screen all 30 curated TLDs and all 26 standard handles (`--handles all` / `handlePreset: "all"` without `deepSocial` checks 26 standard platforms at `2` units/name; checking all 30 platforms requires `deepSocial: true` / `--deep-social` at `3`–`4` units/name with prepaid credits):
 
 ```json
 {
@@ -37,7 +37,7 @@ Screen all 30 curated TLDs and all 30 handles across standard platforms (`2` uni
 }
 ```
 
-Include Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) when checking consumer/brand impersonation risk (prepaid credits required, `3` units/name or `4` with Extended, max `10` names/batch):
+Include Deep Social (`instagram`, `linkedin`, `reddit`, `producthunt`) to cover all 30 platforms when checking consumer/brand impersonation risk (`3` units/name with `core` TLDs, `4` units/name with `all` TLDs, prepaid credits required, max `10` names/batch):
 
 ```json
 {
