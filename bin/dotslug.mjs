@@ -53,7 +53,7 @@ Examples:
   npx github:dotslug/dotslug launchgrid
   npx github:dotslug/dotslug launchgrid voxly kova --preset core
   npx github:dotslug/dotslug --file names.txt --handles dev --csv > results.csv
-  DOTSLUG_API_KEY=dsl_live_... npx github:dotslug/dotslug launchgrid --preset all --deep-social
+  DOTSLUG_API_KEY=dsl_live_... npx github:dotslug/dotslug launchgrid --preset all --handles all --deep-social
   (or use "npx dotslug ..." once published to npm)
 
 Docs & API keys: https://dotslug.com/docs · https://dotslug.com/account

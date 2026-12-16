@@ -65,9 +65,9 @@ npx github:dotslug/dotslug launchgrid voxly kova --md
 # Raw API JSON for jq / scripts
 npx github:dotslug/dotslug launchgrid --json | jq '.domains[] | select(.status=="available") | .domain'
 
-# Full 30 TLDs + Deep Social (Instagram, LinkedIn, Reddit, Product Hunt)
+# Full 30 TLDs + all 30 handles incl. Deep Social (Instagram, LinkedIn, Reddit, Product Hunt; 4 units/name)
 export DOTSLUG_API_KEY="dsl_live_your_key_here"
-npx github:dotslug/dotslug launchgrid --preset all --handles social --deep-social
+npx github:dotslug/dotslug launchgrid --preset all --handles all --deep-social
 ```
 
 ### CLI Options
@@ -77,7 +77,7 @@ npx github:dotslug/dotslug launchgrid --preset all --handles social --deep-socia
 | `--preset <name>` | TLD preset: `core` (10), `brand` (8), `tech` (6), `creator` (6), `all` (30) |
 | `--tlds <csv>` | Explicit comma-separated ICANN TLDs (e.g. `com,ai,dev,store`) |
 | `--handles <preset>` | Handle preset (`core`, `dev`, `creator`, `social`, `all`), comma-separated platforms, or `none` |
-| `--deep-social` | Enable Instagram, LinkedIn, Reddit, and Product Hunt checks (prepaid credits) |
+| `--deep-social` | Enable Instagram, LinkedIn, Reddit, and Product Hunt checks (use with `--handles all` for all 30 platforms; prepaid credits, 3–4 units/name) |
 | `--force-refresh` | Bypass cache for live lookups (`2` units/name) |
 | `-f, --file <path>` | Read candidates from file or `-` for stdin (auto-chunks up to 50 names/request) |
 | `--json` / `--csv` / `--md` | Machine-readable JSON, RFC 4180 CSV, or Markdown table output |
